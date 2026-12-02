@@ -4,10 +4,8 @@
 name = "CQC_master"
 version = "0.1.0"
 edition = "2021"
-description = "Prosta gra terminalowa typu stealth/CQC inspirowana serią Metal Gear Solid."
+description = "Prosta gra 2D typu stealth/CQC inspirowana serią Metal Gear Solid."
 repository = "https://github.com/Infamis-cqc/CQC_master"
 
 [dependencies]
-# Planowane biblioteki do interfejsu terminalowego (TUI):
-# ratatui = "0.29"
-# crossterm = "0.28"
+macroquad = "0.4"
