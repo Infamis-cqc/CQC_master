@@ -18,6 +18,6 @@ Wcielasz się w agenta infiltrującego strzeżony obiekt. Twoim celem jest dotar
 
 ## Uruchomienie
 ```bash
-git clone [https://github.com/Infamis-cqc/CQC_master.git](https://github.com/Infamis-cqc/CQC_master.git)
+git clone https://github.com/Infamis-cqc/CQC_master.git
 cd CQC_master
 cargo run
