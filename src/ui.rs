@@ -64,6 +64,15 @@ pub fn render(game: &Game) {
 
     // straznicy
     for guard in &game.guards {
+        for wp in &guard.waypoints {
+            draw_circle(
+                wp.x * TILE_SIZE,
+                wp.y * TILE_SIZE,
+                3.0,
+                Color::from_rgba(235, 65, 65, 70),
+            );
+        }
+
         let gx = guard.pos.x * TILE_SIZE;
         let gy = guard.pos.y * TILE_SIZE;
 

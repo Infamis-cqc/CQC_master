@@ -50,6 +50,10 @@ impl Game {
         if self.mode == GameMode::Playing {
             self.player.update(dt, &self.map);
 
+            for guard in &mut self.guards {
+                guard.update(dt);
+            }
+
             let px = self.player.pos.x as usize;
             let py = self.player.pos.y as usize;
             if self.map.is_exit(px, py) {
@@ -62,7 +66,11 @@ impl Game {
 
 fn spawn_guards() -> Vec<Guard> {
     vec![
-        Guard::new(10, 5, vec2(-1.0, 0.0)),
-        Guard::new(15, 7, vec2(0.0, 1.0)),
+        // petla wokol prawego sektora przy wyjsciu
+        Guard::new(vec![(15, 5), (22, 5), (22, 7), (15, 7)]),
+        // patrol w srodku mapy
+        Guard::new(vec![(3, 3), (10, 3), (10, 5), (6, 5), (10, 5), (10, 3)]),
+        // patrol na dolnym lewym korytarzu
+        Guard::new(vec![(1, 7), (7, 7)]),
     ]
 }

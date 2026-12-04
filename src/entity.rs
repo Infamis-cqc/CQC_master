@@ -40,6 +40,7 @@ impl Player {
             self.dir = dir;
             let step = dir * self.speed * dt;
 
+            // sprawdzanie osobno X i Y zeby mozna bylo sie slizgac po scianach
             if can_move_to(map, self.pos.x + step.x, self.pos.y, self.radius) {
                 self.pos.x += step.x;
             }
@@ -81,15 +82,81 @@ pub enum GuardState {
 pub struct Guard {
     pub pos: Vec2,
     pub dir: Vec2,
+    pub base_dir: Vec2,
     pub state: GuardState,
+    pub waypoints: Vec<Vec2>,
+    pub current_wp: usize,
+    pub speed: f32,
+    pub wait_timer: f32,
 }
 
 impl Guard {
-    pub fn new(x: usize, y: usize, dir: Vec2) -> Self {
+    pub fn new(points: Vec<(usize, usize)>) -> Self {
+        let mut waypoints = Vec::new();
+        for (x, y) in points {
+            waypoints.push(vec2(x as f32 + 0.5, y as f32 + 0.5));
+        }
+
+        let start = waypoints[0];
+        let current_wp = if waypoints.len() > 1 { 1 } else { 0 };
+        let dir = if waypoints.len() > 1 {
+            (waypoints[1] - start).normalize()
+        } else {
+            vec2(1.0, 0.0)
+        };
+
         Self {
-            pos: vec2(x as f32 + 0.5, y as f32 + 0.5),
-            dir: dir.normalize(),
+            pos: start,
+            dir,
+            base_dir: dir,
             state: GuardState::Patrol,
+            waypoints,
+            current_wp,
+            speed: 2.2,
+            wait_timer: 0.0,
         }
     }
+
+    pub fn update(&mut self, dt: f32) {
+        if self.state != GuardState::Patrol || self.waypoints.len() < 2 {
+            return;
+        }
+
+        // pauza na punkcie trasy i rozgladanie sie na boki
+        if self.wait_timer > 0.0 {
+            self.wait_timer -= dt;
+            let angle = (self.wait_timer * 4.5).sin() * 0.65;
+            self.dir = rotate_vec(self.base_dir, angle);
+            return;
+        }
+
+        let target = self.waypoints[self.current_wp];
+        let to_target = target - self.pos;
+        let dist = to_target.length();
+        let step = self.speed * dt;
+
+        if dist <= step {
+            self.pos = target;
+            self.current_wp = (self.current_wp + 1) % self.waypoints.len();
+            self.wait_timer = 1.2;
+
+            let next_target = self.waypoints[self.current_wp];
+            let next_dir = next_target - self.pos;
+            if next_dir.length() > 0.001 {
+                self.base_dir = next_dir.normalize();
+                self.dir = self.base_dir;
+            }
+        } else {
+            let dir = to_target / dist;
+            self.dir = dir;
+            self.base_dir = dir;
+            self.pos += dir * step;
+        }
+    }
+}
+
+// obrot wektora 2D o zadany kat w radianach
+fn rotate_vec(v: Vec2, angle: f32) -> Vec2 {
+    let (s, c) = angle.sin_cos();
+    vec2(v.x * c - v.y * s, v.x * s + v.y * c)
 }

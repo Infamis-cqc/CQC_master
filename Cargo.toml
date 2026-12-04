@@ -9,3 +9,4 @@ repository = "https://github.com/Infamis-cqc/CQC_master"
 
 [dependencies]
 macroquad = "0.4"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
