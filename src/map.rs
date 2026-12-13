@@ -1,3 +1,5 @@
+use macroquad::prelude::*;
+
 pub struct Map {
     pub width: usize,
     pub height: usize,
@@ -59,5 +61,44 @@ impl Map {
             return false;
         }
         self.tiles[y][x] == 'X'
+    }
+
+    // rzuca promien od origin w kierunku dir az trafi w sciane albo max_dist
+    pub fn raycast(&self, origin: Vec2, dir: Vec2, max_dist: f32) -> Vec2 {
+        let step = 0.05;
+        let mut dist = 0.0;
+
+        while dist < max_dist {
+            dist += step;
+            let p = origin + dir * dist;
+            if p.x < 0.0 || p.y < 0.0 || !self.is_walkable(p.x as usize, p.y as usize) {
+                return origin + dir * (dist - step);
+            }
+        }
+
+        origin + dir * max_dist
+    }
+
+    // sprawdza czy miedzy dwoma punktami nie ma sciany
+    pub fn has_line_of_sight(&self, from: Vec2, to: Vec2) -> bool {
+        let diff = to - from;
+        let dist = diff.length();
+        if dist < 0.001 {
+            return true;
+        }
+
+        let dir = diff / dist;
+        let step = 0.05;
+        let mut d = step;
+
+        while d < dist {
+            let p = from + dir * d;
+            if p.x < 0.0 || p.y < 0.0 || !self.is_walkable(p.x as usize, p.y as usize) {
+                return false;
+            }
+            d += step;
+        }
+
+        true
     }
 }

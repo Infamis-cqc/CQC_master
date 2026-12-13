@@ -8,12 +8,13 @@ Wcielasz się w agenta infiltrującego strzeżony obiekt. Twoim celem jest dotar
 ### Planowane funkcjonalności (MVP)
 - [x] Okno 2D i mapa na siatce stylizowana na Soliton Radar.
 - [x] Płynne poruszanie się gracza (WASD / strzałki) z detekcją kolizji i punktem ewakuacji.
-- [ ] Strażnicy patrolujący wyznaczone trasy wraz ze stożkami widzenia (raycasting).
-- [ ] System alarmów (`Patrol` -> `Suspicious ?` -> `Alert !`).
+- [x] Strażnicy patrolujący wyznaczone trasy wraz ze stożkami widzenia (raycasting).
+- [x] System alarmów (`Patrol` -> `Suspicious ?` -> `Alert !`) oraz wykrywanie hałasu przy biegu.
 - [ ] Mechanika CQC po podejściu do przeciwnika (rzut, ciche obezwładnienie).
 
 ## Sterowanie
 * **WASD / Strzałki** – ruch agenta
+* **Shift** – bieg (szybszy ruch, ale generuje hałas słyszany przez strażników)
 * **R** – restart poziomu
 * **ESC** – wyjście z gry
 

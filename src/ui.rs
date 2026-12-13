@@ -1,9 +1,39 @@
 use macroquad::prelude::*;
 
-use crate::entity::GuardState;
+use crate::entity::{rotate_vec, Guard, GuardState};
 use crate::game::{Game, GameMode};
+use crate::map::Map;
 
 pub const TILE_SIZE: f32 = 40.0;
+
+fn draw_vision_cone(guard: &Guard, map: &Map) {
+    if guard.state == GuardState::KnockedOut {
+        return;
+    }
+
+    let rays = 24;
+    let origin = guard.pos * TILE_SIZE;
+
+    let color = match guard.state {
+        GuardState::Patrol => Color::from_rgba(240, 210, 70, 48),
+        GuardState::Suspicious => Color::from_rgba(255, 190, 30, 85),
+        GuardState::Alert => Color::from_rgba(255, 50, 50, 115),
+        GuardState::KnockedOut => return,
+    };
+
+    let mut prev_pt: Option<Vec2> = None;
+    for i in 0..=rays {
+        let t = i as f32 / rays as f32;
+        let angle = -guard.vision_angle + t * (guard.vision_angle * 2.0);
+        let ray_dir = rotate_vec(guard.dir, angle);
+        let hit = map.raycast(guard.pos, ray_dir, guard.vision_range) * TILE_SIZE;
+
+        if let Some(prev) = prev_pt {
+            draw_triangle(origin, prev, hit, color);
+        }
+        prev_pt = Some(hit);
+    }
+}
 
 pub fn render(game: &Game) {
     clear_background(Color::from_rgba(7, 14, 10, 255));
@@ -62,6 +92,33 @@ pub fn render(game: &Game) {
         }
     }
 
+    // stozki widzenia pod postaciami
+    for guard in &game.guards {
+        draw_vision_cone(guard, &game.map);
+    }
+
+    // krag halasu przy bieganiu
+    let cx = game.player.pos.x * TILE_SIZE;
+    let cy = game.player.pos.y * TILE_SIZE;
+    let noise_r = game.player.noise_radius();
+    if noise_r > 0.0 {
+        let wave = (time * 6.0).fract();
+        draw_circle_lines(
+            cx,
+            cy,
+            noise_r * TILE_SIZE * wave,
+            2.0,
+            Color::from_rgba(100, 255, 160, ((1.0 - wave) * 180.0) as u8),
+        );
+        draw_circle_lines(
+            cx,
+            cy,
+            noise_r * TILE_SIZE,
+            1.0,
+            Color::from_rgba(100, 255, 160, 50),
+        );
+    }
+
     // straznicy
     for guard in &game.guards {
         for wp in &guard.waypoints {
@@ -90,20 +147,35 @@ pub fn render(game: &Game) {
             let tip = vec2(gx, gy) + guard.dir * 16.0;
             draw_line(gx, gy, tip.x, tip.y, 3.0, WHITE);
         }
+
+        // ikonka ? albo ! nad straznikiem
+        // ikonka ? albo ! nad straznikiem
+        match guard.state {
+            GuardState::Suspicious => {
+                draw_text("?", gx - 6.0, gy - 18.0, 28.0, YELLOW);
+            }
+            GuardState::Alert => {
+                draw_text("!", gx - 4.0, gy - 18.0, 32.0, RED);
+            }
+            _ => {}
+        }
     }
 
     // gracz
-    let cx = game.player.pos.x * TILE_SIZE;
-    let cy = game.player.pos.y * TILE_SIZE;
-
     draw_circle(cx, cy, 15.0 + pulse * 2.0, Color::from_rgba(50, 255, 130, 55));
     draw_circle(cx, cy, 10.0, Color::from_rgba(80, 255, 140, 255));
     let tip = vec2(cx, cy) + game.player.dir * 16.0;
     draw_line(cx, cy, tip.x, tip.y, 3.0, WHITE);
 
-    // dolny pasek HUD
+    // czerwony ekran alarmu po wykryciu
     let hud_y = game.map.height as f32 * TILE_SIZE;
     let hud_w = game.map.width as f32 * TILE_SIZE;
+    if game.mode == GameMode::GameOver {
+        draw_rectangle(0.0, 0.0, hud_w, hud_y, Color::from_rgba(180, 20, 20, 75));
+        draw_text("! ALERT - SPOTTED !", 300.0, hud_y / 2.0, 44.0, RED);
+    }
+
+    // dolny pasek HUD
     let hud_h = screen_height() - hud_y;
 
     draw_rectangle(0.0, hud_y, hud_w, hud_h, Color::from_rgba(5, 10, 7, 255));
@@ -125,7 +197,7 @@ pub fn render(game: &Game) {
     draw_text(game.status, 16.0, hud_y + 62.0, 22.0, status_color);
 
     draw_text(
-        "Controls: [WASD / Arrows] Move   |   [R] Restart   |   [ESC] Quit",
+        "Controls: [WASD] Move  |  [SHIFT] Run (Noise)  |  [R] Restart  |  [ESC] Quit",
         16.0,
         hud_y + 98.0,
         18.0,

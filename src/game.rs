@@ -1,9 +1,8 @@
 use macroquad::prelude::*;
 
-use crate::entity::{Guard, Player};
+use crate::entity::{Guard, GuardState, Player};
 use crate::map::Map;
 
-#[allow(dead_code)]
 #[derive(PartialEq)]
 pub enum GameMode {
     Playing,
@@ -47,19 +46,42 @@ impl Game {
             return;
         }
 
-        if self.mode == GameMode::Playing {
-            self.player.update(dt, &self.map);
+        if self.mode != GameMode::Playing {
+            return;
+        }
 
-            for guard in &mut self.guards {
-                guard.update(dt);
+        self.player.update(dt, &self.map);
+        let noise_r = self.player.noise_radius();
+        let mut any_suspicious = false;
+
+        for guard in &mut self.guards {
+            if noise_r > 0.0 {
+                guard.hear_noise(self.player.pos, noise_r);
             }
 
-            let px = self.player.pos.x as usize;
-            let py = self.player.pos.y as usize;
-            if self.map.is_exit(px, py) {
-                self.mode = GameMode::Victory;
-                self.status = "MISSION ACCOMPLISHED! Press [R] to replay or [ESC] to quit.";
+            guard.update(dt);
+
+            if guard.can_see_player(self.player.pos, &self.map) {
+                guard.state = GuardState::Alert;
+                self.mode = GameMode::GameOver;
+                self.status = "ALERT! You were spotted! Press [R] to retry.";
+                return;
             }
+
+            if guard.state == GuardState::Suspicious {
+                any_suspicious = true;
+            }
+        }
+
+        let px = self.player.pos.x as usize;
+        let py = self.player.pos.y as usize;
+        if self.map.is_exit(px, py) {
+            self.mode = GameMode::Victory;
+            self.status = "MISSION ACCOMPLISHED! Press [R] to replay or [ESC] to quit.";
+        } else if any_suspicious {
+            self.status = "CAUTION: Guard heard your footsteps!";
+        } else {
+            self.status = "STATUS: Infiltration active. Reach EXIT.";
         }
     }
 }
