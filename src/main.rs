@@ -4,6 +4,8 @@ mod entity;
 mod game;
 mod map;
 mod ui;
+mod cqc;
+mod levels;
 
 use game::Game;
 use image::imageops::FilterType;

@@ -10,11 +10,15 @@ Wcielasz się w agenta infiltrującego strzeżony obiekt. Twoim celem jest dotar
 - [x] Płynne poruszanie się gracza (WASD / strzałki) z detekcją kolizji i punktem ewakuacji.
 - [x] Strażnicy patrolujący wyznaczone trasy wraz ze stożkami widzenia (raycasting).
 - [x] System alarmów (`Patrol` -> `Suspicious ?` -> `Alert !`) oraz wykrywanie hałasu przy biegu.
-- [ ] Mechanika CQC po podejściu do przeciwnika (rzut, ciche obezwładnienie).
+- [x] Mechanika CQC po podejściu do przeciwnika (rzut `Slam`, ciche obezwładnienie `Choke`) oraz wabik (`E`).
+- [x] Wiele poziomów (3 sektory).
 
 ## Sterowanie
 * **WASD / Strzałki** – ruch agenta
 * **Shift** – bieg (szybszy ruch, ale generuje hałas słyszany przez strażników)
+* **Spacja** – chwyt CQC po podejściu do strażnika (`1` Slam / `2` Choke)
+* **E** – pukanie (wabik przyciągający pobliskich strażników)
+* **Enter** – przejście do kolejnego sektora
 * **R** – restart poziomu
 * **ESC** – wyjście z gry
 

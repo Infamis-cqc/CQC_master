@@ -92,9 +92,23 @@ pub fn render(game: &Game) {
         }
     }
 
-    // stozki widzenia pod postaciami
+    // stozki widzenia
     for guard in &game.guards {
         draw_vision_cone(guard, &game.map);
+    }
+
+    // fale dzwiekowe (pukanie E i CQC slam)
+    for wave in &game.noise_waves {
+        let progress = wave.timer / wave.duration;
+        let r = wave.max_radius * TILE_SIZE * progress;
+        let alpha = ((1.0 - progress) * 200.0) as u8;
+        draw_circle_lines(
+            wave.pos.x * TILE_SIZE,
+            wave.pos.y * TILE_SIZE,
+            r,
+            2.5,
+            Color::from_rgba(255, 220, 90, alpha),
+        );
     }
 
     // krag halasu przy bieganiu
@@ -120,7 +134,7 @@ pub fn render(game: &Game) {
     }
 
     // straznicy
-    for guard in &game.guards {
+    for (i, guard) in game.guards.iter().enumerate() {
         for wp in &guard.waypoints {
             draw_circle(
                 wp.x * TILE_SIZE,
@@ -148,14 +162,23 @@ pub fn render(game: &Game) {
             draw_line(gx, gy, tip.x, tip.y, 3.0, WHITE);
         }
 
-        // ikonka ? albo ! nad straznikiem
-        // ikonka ? albo ! nad straznikiem
+        // podswietlenie celu w zasiegu CQC
+        if game.mode == GameMode::Playing && game.cqc_target == Some(i) {
+            draw_circle_lines(gx, gy, 18.0, 2.0, SKYBLUE);
+            draw_text("[SPACE] CQC", gx - 40.0, gy - 20.0, 16.0, SKYBLUE);
+        }
+
+        // ikonki nad straznikiem
         match guard.state {
             GuardState::Suspicious => {
                 draw_text("?", gx - 6.0, gy - 18.0, 28.0, YELLOW);
             }
             GuardState::Alert => {
                 draw_text("!", gx - 4.0, gy - 18.0, 32.0, RED);
+            }
+            GuardState::KnockedOut => {
+                let offset = (time * 3.0).sin() * 3.0;
+                draw_text("ZZZ", gx - 14.0, gy - 16.0 + offset, 16.0, SKYBLUE);
             }
             _ => {}
         }
@@ -167,40 +190,53 @@ pub fn render(game: &Game) {
     let tip = vec2(cx, cy) + game.player.dir * 16.0;
     draw_line(cx, cy, tip.x, tip.y, 3.0, WHITE);
 
-    // czerwony ekran alarmu po wykryciu
+    // nakladki ekranowe (CQC, Alarm, Sector Clear)
     let hud_y = game.map.height as f32 * TILE_SIZE;
     let hud_w = game.map.width as f32 * TILE_SIZE;
-    if game.mode == GameMode::GameOver {
-        draw_rectangle(0.0, 0.0, hud_w, hud_y, Color::from_rgba(180, 20, 20, 75));
-        draw_text("! ALERT - SPOTTED !", 300.0, hud_y / 2.0, 44.0, RED);
+
+    match game.mode {
+        GameMode::GameOver => {
+            draw_rectangle(0.0, 0.0, hud_w, hud_y, Color::from_rgba(180, 20, 20, 75));
+            draw_text("! ALERT - SPOTTED !", 300.0, hud_y / 2.0, 44.0, RED);
+        }
+        GameMode::Cqc(_) => {
+            draw_rectangle(280.0, 125.0, 400.0, 130.0, Color::from_rgba(8, 18, 12, 235));
+            draw_rectangle_lines(280.0, 125.0, 400.0, 130.0, 2.0, SKYBLUE);
+            draw_text("CQC ENGAGED", 395.0, 158.0, 28.0, SKYBLUE);
+            draw_text("[1] SLAM   - Instant (Loud)", 315.0, 194.0, 22.0, YELLOW);
+            draw_text("[2] CHOKE  - Silent Takedown", 315.0, 222.0, 22.0, GREEN);
+            draw_text("[SPACE] Release", 315.0, 246.0, 18.0, LIGHTGRAY);
+        }
+        GameMode::LevelClear => {
+            draw_rectangle(240.0, 140.0, 480.0, 100.0, Color::from_rgba(8, 22, 14, 230));
+            draw_rectangle_lines(240.0, 140.0, 480.0, 100.0, 2.0, GOLD);
+            draw_text("SECTOR CLEAR!", 375.0, 182.0, 34.0, GOLD);
+            draw_text("Press [ENTER] to continue", 355.0, 218.0, 22.0, WHITE);
+        }
+        _ => {}
     }
 
     // dolny pasek HUD
     let hud_h = screen_height() - hud_y;
-
     draw_rectangle(0.0, hud_y, hud_w, hud_h, Color::from_rgba(5, 10, 7, 255));
     draw_line(0.0, hud_y, hud_w, hud_y, 2.0, Color::from_rgba(40, 210, 100, 255));
 
-    draw_text(
-        "[ CODEC 140.85 ]  CQC_MASTER",
-        16.0,
-        hud_y + 30.0,
-        24.0,
-        Color::from_rgba(60, 230, 120, 255),
-    );
+    let header = format!("[ CODEC 140.85 ]  {}", game.current_level_name());
+    draw_text(&header, 16.0, hud_y + 30.0, 24.0, Color::from_rgba(60, 230, 120, 255));
 
     let status_color = match game.mode {
-        GameMode::Victory => GOLD,
+        GameMode::Victory | GameMode::LevelClear => GOLD,
         GameMode::GameOver => RED,
+        GameMode::Cqc(_) => SKYBLUE,
         GameMode::Playing => LIGHTGRAY,
     };
     draw_text(game.status, 16.0, hud_y + 62.0, 22.0, status_color);
 
     draw_text(
-        "Controls: [WASD] Move  |  [SHIFT] Run (Noise)  |  [R] Restart  |  [ESC] Quit",
+        "[WASD] Move | [SHIFT] Run | [SPACE] CQC | [E] Knock | [R] Restart | [ESC] Quit",
         16.0,
         hud_y + 98.0,
-        18.0,
+        17.0,
         Color::from_rgba(120, 160, 130, 255),
     );
 }
